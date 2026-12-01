@@ -7,7 +7,17 @@ from yue2 import YuE2Pipeline
 
 
 
+def attention():
+    """Torch's Windows wheels are built without FlashAttention, yet its op is still listed, so YuE2's "auto" picks it and
+    the first step dies ("USE_FLASH_ATTENTION was not enabled for build"). Where it isn't built, hand YuE2 public SDPA."""
+    import torch
+    from yue2.cuda_graph import GraphAR
+    if not torch.backends.cuda.is_flash_attention_available():
+        GraphAR.__init__.__kwdefaults__["attention_backend"] = "sdpa"
+
+
 def main():
+    attention()
     job = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     pipe = YuE2Pipeline.from_pretrained("m-a-p/YuE2-3B", device="cuda")
     for seed, out in job["takes"]:

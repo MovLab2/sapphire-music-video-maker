@@ -19,12 +19,12 @@
     "engine/spec.py": "sha256:473069bbed5361f42ed7e556ed226166d8e3df33dba1f120c5a09db1e8ca9b57",
     "engine/stills.py": "sha256:821675f31b1c50ff88836b0e5e8e85c73a1abee39a1946a213f56a0d9504266c",
     "engine/thumb.py": "sha256:ac044806d9650d9634b7abdd38e6b6efcf00a638f62929fdbd1a2ae10672418c",
-    "engine/yue2_takes.py": "sha256:e9655fbee106c75f37505830f79c23338854af4b7c90517520e86685b79d1766",
+    "engine/yue2_takes.py": "sha256:55e9af6702d2ecd30cbcb82a176e801de9722264c620cfa827a671b3f32481ab",
     "jobs.py": "sha256:405fe25bb2d86ee0ea8ffc7a0a54ff698cd3ae350dc51e8207c49bd2b33f569b",
     "plugin.json": "sha256:66a7b0935a19d28aa391402757be8d40fd9cf124d69149c6e5fe39e4cf1fbc5c",
     "routes/api.py": "sha256:3bafba1ccd6bdff0d42ad63405608da8ef71777d6c022192687825b9040c89ee",
     "setup.py": "sha256:a2933003ac3feb0ddf6b67d2f7af06c6412602b27c152af41da367b7090faccd",
     "tools/video_tools.py": "sha256:7568ba0226c833bb2dfa03bf654c36fd2507f8011f5959cadace9421f4bf18e0"
   },
-  "signature": "tMoUaPwje1dy4hrDikxcSariRzLPqGp4dSI1Gy+L1yFdxvlHl9zhHpWe4nkxnBxMk1HkexIH5fc3dP57S9pCCw=="
+  "signature": "RF9bOAiBC8CO15KdKD/DoJrd2z7SJv1ZWrEoE8V0Z09RREU69tAe69m7AImiD2PmU4n2PR6md8AR8D8oyScHCQ=="
 }
