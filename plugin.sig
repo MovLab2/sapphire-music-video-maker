@@ -1,11 +1,11 @@
 {
   "plugin": "musicvideo",
-  "version": "0.2.2",
+  "version": "0.2.4",
   "files": {
     "GUIDE.md": "sha256:1d878f12300f18c7f1139223f7a1bdd9552de29c8b888a670c80b1590a3bc0b6",
     "README.md": "sha256:10ff563c5d0e4d9cec15136c8842bcde5cc7d8ecd12ed1c3bf71787114da19c6",
-    "app/index.js": "sha256:1cc96953a156312ce51a4788b1d7e3de685271056d49c14b54a4093181ed34c7",
-    "daemon.py": "sha256:258a93c0cdf3ffca6b148479772a3e36bc63bb3fca5215439596482e2f933789",
+    "app/index.js": "sha256:7cfbadc624adb3305ac967eec6dcc8b170cff8ff3f67a82acac064e37af9450c",
+    "daemon.py": "sha256:f48a79d2b2e4ea444bc092784ef9bee0f09d322fecedae72bc2826d3e5bfec2e",
     "describe.py": "sha256:51931e09b84a8cdac442fe3b953c9decf724c74074f61f59a8db1b5664872a5c",
     "director.py": "sha256:eabdd527d9599c09557ea3fa10e5ce8c269b8edf104d667ea1f4ede060a00365",
     "engine/check.py": "sha256:09674cc20a79992bf1f3e5d487c088fd4ff336812c482e560a5df9a99e5c3e97",
@@ -15,16 +15,16 @@
     "engine/lib.py": "sha256:d22b9105f3fb7960bff150176ca57be46fb62dfbea89ee00940c7d12b57c177d",
     "engine/plan.py": "sha256:cb4adb82d1bc7ebd9003dadb0dad34f0e3e4097270b40a421d14c37705fbdf1d",
     "engine/shoot.py": "sha256:0ad253ef34b62519be5adcbbec729620c93824885f7bcb470594be999befd172",
-    "engine/song.py": "sha256:19d5f31a570a3bff6ddfbcfa6cf6a510caf8d2593ac2d61da83c6e63a0afe31c",
+    "engine/song.py": "sha256:eef2c2c76fd373dba401d9f3ff8410bb007a70a00a2ccfbf82fcc193e58f74c6",
     "engine/spec.py": "sha256:74963ac47a14b789ab6de0a14bf76dd68606abb58547be6aea1c534f2663dc45",
     "engine/stills.py": "sha256:821675f31b1c50ff88836b0e5e8e85c73a1abee39a1946a213f56a0d9504266c",
     "engine/thumb.py": "sha256:ac044806d9650d9634b7abdd38e6b6efcf00a638f62929fdbd1a2ae10672418c",
     "engine/yue2_takes.py": "sha256:55e9af6702d2ecd30cbcb82a176e801de9722264c620cfa827a671b3f32481ab",
-    "jobs.py": "sha256:d7a7cb11eb6d4ca3513f37b07087a4884cda4c382eb965f966e97d601fce0350",
-    "plugin.json": "sha256:53813f3664a04ec73b545430ae8293e9f5cbaf83336c277bab94e68aaef89fba",
-    "routes/api.py": "sha256:1bfd07001a94d1acebb3247e9d94d6b72c4a4bb30a75e826a01576250b658713",
+    "jobs.py": "sha256:7dec9c7d86c52070b0523f062746998b89654b38a48d0ec658baaaa82e7ed26f",
+    "plugin.json": "sha256:4d96ec6c33157074b30bf70ab75d572722617497219e75dfd477090dd9ad001f",
+    "routes/api.py": "sha256:1fee53cfba100db8c573f7fe31daa96625d0f2cd66786b325f6f5f6d88007dc6",
     "setup.py": "sha256:a2933003ac3feb0ddf6b67d2f7af06c6412602b27c152af41da367b7090faccd",
     "tools/video_tools.py": "sha256:729b652808cab5676590eb64ec4a0c01a0999fba4d29a5158dda89df45c5a861"
   },
-  "signature": "4HBAaeEeY7X2YgeOyIssmfK11kr6b7RYaoFG6dGgwEplnHG3ExGJ3AEIKNb4/uKtcVTXHqrLabo9GAvnqmaYDg=="
+  "signature": "ICNB1fK3HLKbVXPd9oiDP1R7+ufvH0+YlMDdh2P4aOPaWx0rYaWrTNLhxRbTI+a2SCjQUOa8QQjuI4/CynKeCg=="
 }

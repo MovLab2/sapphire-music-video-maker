@@ -1,7 +1,7 @@
 {
   "name": "musicvideo",
   "short_display_name": "Music Video",
-  "version": "0.2.2",
+  "version": "0.2.4",
   "min_core_version": "2.16.9",
   "description": "Music videos from one text file: a song, her look and a list of shots become a finished video with her lips on the words, made on your own computer through ComfyUI",
   "author": "sapphire",
@@ -38,6 +38,7 @@
       {"method": "GET", "path": "setup/progress", "handler": "routes/api.py:setup_progress", "live": true},
       {"method": "POST", "path": "setup/download", "handler": "routes/api.py:setup_download"},
       {"method": "POST", "path": "setup/stop", "handler": "routes/api.py:setup_stop"},
+      {"method": "POST", "path": "free", "handler": "routes/api.py:free_card"},
       {"method": "POST", "path": "videos", "handler": "routes/api.py:videos_post"},
       {"method": "POST", "path": "videos/import", "handler": "routes/api.py:videos_import"},
       {"method": "GET", "path": "video/{name}/export", "handler": "routes/api.py:video_export"},

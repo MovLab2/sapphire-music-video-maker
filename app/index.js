@@ -331,7 +331,7 @@ function drawHead() {
             ${run || wait ? '<button class="btn mv-stop">Stop</button>' : `<button class="btn" data-make="stills" title="Draw every still and stop, for a look before the slow part.">Make stills</button>
             <button class="btn mv-go" data-make="video" title="Everything: the song, the stills, the video, the checks, the thumbnail. Only what changed is made again.">Make video</button>`}
             <button class="mv-ico mv-delete" title="Delete this video and everything made for it">🗑</button></div>
-        ${s.status === 'failed' ? `<div class="mv-bad">It failed: ${esc(s.error || '')}</div>` : ''}
+        ${s.status === 'failed' ? `<div class="mv-bad">It failed: ${esc(s.error || '')}</div>${/out of memory|CUDA|allocat/i.test(s.error || '') ? '<div class="mv-row"><button class="btn mv-free">Free the card</button><span class="mv-muted">ends a song model left running and asks ComfyUI to let go, then says how much is free</span></div>' : ''}` : ''}
         ${v.error ? `<div class="mv-warn">${esc(v.error)}</div>` : ''}
         ${v.filled?.length && !v.error ? `<details class="mv-muted"><summary>Left out, so a default is used (${v.filled.length})</summary>${v.filled.map(f => `<div>${esc(f)}</div>`).join('')}</details>` : ''}
         ${v.form_loses && st.tab === 'build' ? `<div class="mv-warn">${esc(v.form_loses)} Saving from these tabs drops it: edit on the Code tab to keep it.</div>` : ''}
@@ -451,6 +451,8 @@ function drawSetup() {
         <div class="mv-check"><span>${all ? '▶' : '⬜'}</span><div class="wide"><b>4. Try it</b> <span class="mv-muted">a 30-second test video that goes through every part in turn</span>
             <div class="mv-muted">The song (two takes), the stills, then five shots filmed and joined. About 15 to 30 minutes on a 16 GB card. Its page shows each part as it is made, so if one fails you see which. Delete it when you are done (🗑 at the top of its page).</div>
             <div class="mv-row"><button class="btn mv-test"${all ? '' : ' disabled'}>Make the test video</button>${all ? '' : '<span class="mv-muted">once steps 1 to 3 are done</span>'}</div></div></div>
+        <div class="mv-check"><span>⏏</span><div class="wide"><b>Free the card</b> <span class="mv-muted">for an out-of-memory error: ends a song model left running (after a crash or a restart) and asks ComfyUI to let go of its models, then says how much of the card is free</span>
+            <div class="mv-row"><button class="btn mv-free">Free the card</button></div></div></div>
     </div>
     <div class="mv-card"><div class="mv-cardhead"><b>The parts</b><span class="mv-muted">what each one is, where it goes, and its licence</span></div>
         <div class="mv-check">${tick(c.video.ok)}<div class="wide"><b>Video model</b> <span class="mv-muted">LTX-2.5</span> ${pick('video_workflow', c.makers.video, flows('video'))}
@@ -644,6 +646,7 @@ async function onClick(e) {
     if (el.classList.contains('mv-new')) { if (st.dirty && !(await save())) return; st.tab = 'new'; st.name = null; st.v = null; st.m = null; drawList(); drawHead(); drawBody(); return; }
     if (el.classList.contains('mv-newempty')) return newVideo({ title: $('.mv-newtitle').value });
     if (el.classList.contains('mv-newwrite')) return newVideo({ idea: $('.mv-newidea').value, title: $('.mv-newtitle').value });
+    if (el.classList.contains('mv-free')) { el.disabled = true; try { const r = await call('/free', jsonOpts('POST'), 60000); showToast(r.words, 'success'); } catch (err) { say(err); } finally { el.disabled = false; } return; }
     if (el.classList.contains('mv-test')) {
         if (st.writing) return; st.writing = true; el.disabled = true;
         try { const r = await call('/videos', jsonOpts('POST', { test: true }), 120000); await loadList(); showToast('Making the test video. Its page shows how far it is; this page can be closed.', 'success'); if (st.tab === 'setup' || st.tab === 'new') { await open(r.name); goView('video'); } }

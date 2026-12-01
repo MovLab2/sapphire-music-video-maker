@@ -40,6 +40,10 @@ async def setup_download(body=None, **_):
     return await _do(setup.download, str((body or {}).get("what") or ""))
 
 
+async def free_card(**_):
+    return await _do(jobs.free_card)
+
+
 def setup_stop(**_):
     setup.stop_download(); return {"ok": True}
 

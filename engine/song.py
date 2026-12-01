@@ -49,18 +49,49 @@ def fetch(what, handle=None, cancel=None):
     return out
 
 
+def _tree(pid):
+    import psutil
+    try: p = psutil.Process(pid); return p.children(recursive=True) + [p]
+    except psutil.Error: return []
+
+
+def _end(ps):
+    """Kill these processes at once (a model holding the card has nothing to save) and wait up to 10 s for them."""
+    import psutil
+    for p in ps:
+        try: p.kill()
+        except psutil.Error: pass
+    psutil.wait_procs(ps, timeout=10)
+
+
 def stop():
-    """End the song model or the recogniser; one that will not end in 10 s is killed."""
+    """End the song model or the recogniser and anything it started (on Windows a child outlives its parent)."""
     p = _child[0]
     if p and p.poll() is None:
-        try: p.terminate()
-        except OSError: pass
-        def hard():
-            try: p.wait(10)
-            except subprocess.TimeoutExpired:
-                try: p.kill()
-                except OSError: pass
-        threading.Thread(target=hard, daemon=True).start()
+        ps = _tree(p.pid)
+        threading.Thread(target=_end, args=(ps,), daemon=True).start()
+
+
+def leftovers():
+    """This plugin's song models and recognisers that no job of this Sapphire is running: ones that outlived a
+    Sapphire that crashed, was closed or restarted mid-song. Each holds the card until it is ended. Found by the
+    script it runs, so nothing else on the computer is touched."""
+    import psutil
+    mine = {os.path.normcase(str(HERE / f)) for f in ("yue2_takes.py", "hear.py")}
+    live = _child[0].pid if _child[0] and _child[0].poll() is None else None
+    out = []
+    for p in psutil.process_iter(["cmdline"]):
+        try:
+            if p.pid != live and mine & {os.path.normcase(a) for a in p.info["cmdline"] or ()}: out += _tree(p.pid)
+        except psutil.Error: pass
+    return out
+
+
+def sweep():
+    """End every leftover (see leftovers()). Returns how many processes were ended."""
+    ps = leftovers()
+    if ps: _end(ps)
+    return len(ps)
 
 
 def heard_in(f):
@@ -86,7 +117,7 @@ def hear(files, langs=("en",)):
         p = _child[0] = subprocess.Popen([sys.executable, str(HERE / "hear.py"), str(job)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                                          text=True, encoding="utf-8", errors="replace", **lib.QUIET)
         if lib.STOP.is_set(): p.terminate()
-        err = p.communicate()[1]; _child[0] = None
+        err = p.communicate()[1]; _child[0] = None; sweep()
         comfy.halt()
         if all(f.with_suffix(".words.json").exists() for f in todo): return
     raise RuntimeError("The speech recogniser could not hear the song: " + " ".join((err or "").split())[-500:])
@@ -104,7 +135,7 @@ def sing(job, files, log):
     err = []; t = threading.Thread(target=lambda: err.extend(p.stderr), daemon=True); t.start()
     for line in p.stdout:
         if line.startswith("  take_"): log(line.rstrip())
-    p.wait(); t.join(5); _child[0] = None
+    p.wait(); t.join(5); _child[0] = None; sweep()                 # anything it started goes with it, and the card is free
     comfy.halt()
     if p.returncode or not all(f.exists() for f in files): raise RuntimeError("The song model did not make the song: " + " ".join("".join(err).split())[-600:])
 

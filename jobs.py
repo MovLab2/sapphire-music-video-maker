@@ -380,6 +380,22 @@ def stop(name):
     if running: comfy.stop(); song.stop()                              # outside the lock: ComfyUI may take a while to answer
 
 
+def free_card():
+    """The person's button: end a song model left running from before, ask ComfyUI to let go of its models, and say
+    how much of the card is free then, so whatever else holds it shows."""
+    if _now[0]: raise Wrong("A video is being made. Press Stop on it first: that ends its song model too.")
+    n = song.sweep()
+    words = [f"Ended {n} song-model process(es) left running from before." if n else "No song model was left running."]
+    try:
+        c, _ = comfy.client(); c.free(); time.sleep(2); dev = (c.stats().get("devices") or [{}])[0]
+        free, total = dev.get("vram_free", 0) / 2 ** 30, dev.get("vram_total", 0) / 2 ** 30
+        words.append(f"ComfyUI let go of its models: {free:.1f} of {total:.0f} GB of the card is free.")
+        if total and free < 0.8 * total: words.append("Something else holds the rest: a local LLM, Sapphire's own voice or ears on this card, or another program.")
+    except Exception:
+        words.append("ComfyUI did not answer, so it could not be asked to let go.")
+    return {"ok": True, "words": " ".join(words)}
+
+
 def _start():
     with _lock:
         if _thread[0] is None or not _thread[0].is_alive():
@@ -469,6 +485,8 @@ def _run(job):
     rid = _row(f"Making the video '{str(title)[:60]}'")
     try:
         text, r = read(name); sp = spec.parse(text, name); pk = picks(name); before = _made(sp)
+        n = song.sweep()
+        if n: log(f"ended {n} song-model process(es) left running from before; they were holding the card")
         stage("the song"); s = song.make(sp, pk, log); track = sp["work"] / s["file"]
         m = shoot.maker(); p = plan.build(sp, lib.read_json(track.with_suffix(".words.json"), []), s["secs"], m)
         lib.write_json(sp["work"] / "plan.json", p); lib.write(sp["work"] / "plan.txt", plan.table(p) + "\n")
