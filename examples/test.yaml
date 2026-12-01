@@ -1,0 +1,55 @@
+title: Test Video
+
+song:
+  style: Upbeat indie pop, 120 BPM, bright female lead vocal, clean electric guitar, handclaps, punchy drums
+  takes: 2
+  lyrics: |
+    [Intro]
+
+    [Verse]
+    Check the lights and check the sound
+    Every wire is running round
+
+    [Chorus]
+    Turn it on and turn it up
+    One more time and that's enough
+
+film: Bright music video look, warm stage light, photorealistic
+
+cast:
+  singer:
+    who: a grown woman in her late twenties, freckles, green eyes
+    look: shoulder-length copper hair, a fitted denim jacket over a white t-shirt, black jeans
+
+places:
+  stage: a small rehearsal room with guitar amplifiers, cables on the floor and warm string lights
+
+shots:
+  - name: room
+    at: Intro
+    frame: "A small rehearsal room seen from its doorway: guitar amplifiers, cables on the floor, warm string lights. No people."
+    action: The string lights flicker on one by one.
+    camera: The camera slowly pushes in through the doorway.
+  - name: verse
+    at: Verse
+    shot: medium
+    frame: "A medium shot: {singer} stands at a microphone stand facing the camera, seen from the waist up, in {stage}."
+    action: She sings, relaxed, one hand resting on the microphone stand, nodding to the beat.
+  - name: amp
+    at: Every wire
+    cutaway: 3
+    frame: "A close shot of the glowing control knobs of a guitar amplifier in a dim room. No people."
+    action: The amplifier's little red light pulses to the beat.
+  - name: chorus
+    at: Chorus
+    shot: close
+    frame: "A head-and-shoulders portrait: only the face, hair and shoulders of {singer} are in the picture, in {stage}."
+    action: She sings, smiling, tilting her head to the beat.
+  - name: last_line
+    at: One more time
+    still: verse
+    action: She sings the last line and laughs, lifting one hand off the stand.
+
+thumbnail:
+  still: chorus
+  text: Test

@@ -61,7 +61,7 @@ def read(name):
 def create(title, text=None):
     """A new video. Returns its name. With no text it starts as an empty file with the title in it."""
     title = " ".join(str(title or "").split())[:120]
-    if not title: raise Wrong("The video needs a title")
+    title = title or "Untitled video"                                         # a file with no title still gets a folder
     with _lock:
         base = slug(title).lstrip("_") or "video"; name, n = base, 2            # a title with no a-z or 0-9 in it still gets a folder
         while name in names(): name = f"{base[:59 - len(str(n))]}_{n}"; n += 1
@@ -71,6 +71,20 @@ def create(title, text=None):
         text = text.replace("\r\n", "\n")
         lib.write(spec.path(name), text)
     return name
+
+
+TEST = Path(__file__).parent / "examples" / "test.yaml"
+
+
+def test_video():
+    """The test video that ships with the plugin, made anew and queued to the end: about 30 seconds that go through
+    every model in turn (song, speech check, stills, video, joins, thumbnail). Refused in words when something is not
+    set up. Returns its name; it is deleted like any other video."""
+    from plugins.musicvideo import setup
+    gone = setup.missing_words("video")
+    if gone: raise Wrong(gone)
+    name = create("Test Video", TEST.read_text(encoding="utf-8"))
+    queue(name); return name
 
 
 def save(name, text=None, data=None, was=None):
@@ -85,11 +99,17 @@ def save(name, text=None, data=None, was=None):
         if len(text) > 200_000: raise Wrong("The file is too long")
         spec.raw(text)                                                # text that is no file at all is not kept
         if text != old: lib.write(spec.path(name), text)
-    return {"rev": rev(text), "error": problems(name, text), "warnings": warnings(text)}
+    return {"rev": rev(text), "error": problems(name, text), "warnings": warnings(text, name)}
 
 
-def warnings(text):
-    """What is allowed in the file but likely a mistake, in words. Never raises."""
+def filled(name, text):
+    """What the file leaves out and a default stands in for, in words. Never raises."""
+    try: return spec.parse(text, name)["filled"]
+    except Exception: return []
+
+
+def warnings(text, name=None):
+    """What is allowed in the file but likely a mistake, and (given the video's name) what a default stands in for. Never raises."""
     import re
     try: d = spec.raw(text)
     except Exception: return []
@@ -99,7 +119,7 @@ def warnings(text):
     for line in str((d.get("song") or {}).get("lyrics") or "").splitlines():
         if re.fullmatch(r"\s*[(\[]?\s*(instrumental|solo|break|guitar solo|interlude|music)\s*[)\]]?\s*", line, re.I) and not line.strip().startswith("["):
             out.append(f"song.lyrics: \"{line.strip()}\" is sung as words. Leave a section with no lines under its mark for an instrumental")
-    return out
+    return out + (filled(name, text) if name else [])
 
 
 def problems(name, text):
@@ -497,6 +517,7 @@ def _where(sp, p):
         if kinds[n]["who"] and b - a > 30: line += ". LONG: one picture of her this long drifts and bores; give the sections in it shots of their own"
         out.append(line)
     out += [f"- {o['name']}: laid over at {o['start']:.0f} s for {o['secs']:.0f} s" for o in p["over"]]
+    out += [f"- {plan.moved_words(m)}. Give it an 'at:' of its own if that is not where it belongs" for m in p.get("moved") or []]
     return "\n".join(out)
 
 
@@ -721,7 +742,7 @@ def view(name):
             "state": {k: st.get(k) for k in ("status", "stage", "done", "total", "text", "error", "watched", "made", "rev", "checks", "makers", "judge_note", "log")},
             "waiting": queued.index(name) + (1 if _now[0] else 0) if name in queued else None,
             "song": {"takes": takes, "given": bool(spec.song_file(name)), "secs": sj.get("secs"), "picked": pk.get("_song") if isinstance(pk.get("_song"), str) else None},
-            "shots": shots, "cards": cards, "plan": bool(p), "spans": spans, "form_loses": spec.form_loses(text) if data is not None else "",
+            "shots": shots, "cards": cards, "plan": bool(p), "spans": spans, "form_loses": spec.form_loses(text) if data is not None else "", "filled": filled(name, text) if not err else [],
             "video": {"url": _url(name, "video", final.name, final), "secs": (mp or p).get("end")} if final else None,
             "thumb": _url(name, "thumb", "thumbnail.jpg", vd / "thumbnail.jpg")}
 

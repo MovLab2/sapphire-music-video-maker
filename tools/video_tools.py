@@ -155,7 +155,7 @@ def execute(function_name, arguments, config=None, plugin_settings=None, credent
                     return (f"A video named '{taken}' already exists. To replace its file call video_write again with name='{taken}'; "
                             "for a new video give it another title."), False
                 name = jobs.create(title, text); r = {"error": jobs.problems(name, text)}
-            warn = "".join(f"\nWarning: {w}" for w in jobs.warnings(text))
+            warn = "".join(f"\nWarning: {w}" for w in jobs.warnings(text, name))
             if r["error"]: return f"Saved as '{name}', but it cannot be made yet. {r['error']}{warn}", True
             where = jobs.where_now(name)
             if where: return f"Saved as '{name}'. The file is good.{warn}\nOn the song already made, the shots land like this:\n{where}", True

@@ -88,7 +88,8 @@ def look(sp, p, video, log=print):
         k = at(sec); loc = step[max(0, k - 49):k - 1]
         if len(loc) and step[k - 1] > 3 * max(np.percentile(loc, 90), 1.0) and not any(a <= sec <= b for _, a, b in overs):
             flag(shot, f"the join at {sec:.2f} s shows (step {step[k - 1]:.1f}, the take's own motion {np.percentile(loc, 90):.1f})")
-    known = {at(s) - 1 for _, s, _ in joins + cuts} | {at(a) - 1 for _, a, _ in overs} | {at(b) - 1 for _, _, b in overs}
+    edges = [s for _, s, _ in joins + cuts] + [a for _, a, _ in overs] + [b for _, _, b in overs]
+    known = {at(s) - 1 + d for s in edges for d in (-1, 0, 1)}                # a boundary may land a frame either side of where it was planned
     for i in range(len(step)):
         if i not in known and step[i] > 14 and 24 < i < len(step) - 72:
             sec = (i + 1) / 24; flag(shot_at(sec), f"a large step at {sec:.2f} s that is no planned boundary (a cut inside the shot, or fast motion)")

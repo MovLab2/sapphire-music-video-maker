@@ -13,6 +13,8 @@ KINDS = ("close", "medium", "full", "wide", "scene")       # how much of her the
 HOLE = re.compile(r"\{(\w+)\}")
 BLANK = "title: {title}\n\nsong:\n  style: \n  lyrics: |\n    [Verse]\n\n    [Chorus]\n\nfilm: Cinematic, shallow depth of field, photorealistic\n\ncast: {{}}\n\nplaces: {{}}\n\nshots: []\n"
 SHOT = ("name", "at", "shot", "frame", "action", "cutaway", "still", "hold", "mute", "singer", "refs", "reverse", "camera")
+LOOK = "a plain black t-shirt and blue jeans, hair loose"   # what is left out is filled with these, so a bare file still makes a video
+STYLE = "Pop, mid-tempo, clean {voice} lead vocal, drums, bass, warm synths"
 
 
 def seconds(v):
@@ -138,13 +140,15 @@ def song_file(name):
 
 def parse(text, name):
     """The video `name` from its file's text, checked. Raises Wrong with everything that needs fixing."""
-    d = raw(text); name = slug(name); bad = []
+    d = raw(text); name = slug(name); bad = []; filled = []
     song = dict(d.get("song") or {}); style = " ".join(str(song.get("style") or "").split()); lyrics = str(song.get("lyrics") or "").strip()
-    if not d.get("title"): bad.append("title: the video has no title")
+    title = " ".join(str(d.get("title") or "").split()) or name.replace("_", " ").strip().title() or "Video"
+    if not d.get("title"): filled.append(f"title: not written, so '{title}'")
     file = song_file(name) if song.get("file") else None
     if song.get("file") and not file: bad.append("song.file: no song has been brought for this video yet (add one on the page, or take the line out)")
-    if not style and not file: bad.append("song.style: say what the music sounds like (genre, tempo, the voice, the instruments)")
     if not lyrics: bad.append("song.lyrics: the words, with [Verse] / [Chorus] marks on lines of their own")
+    if not d.get("cast") and not d.get("shots"):                     # only words: somebody sings them
+        d["cast"] = {"singer": {}}; filled.append("cast: nobody written, so one singer, a grown woman")
     cast = {}
     for k in ("cast", "places"):
         for n in d.get(k) or {}:
@@ -155,11 +159,18 @@ def parse(text, name):
         if c.get("ref"):
             ref = lib.picture(c["ref"])
             if not ref: bad.append(f"cast.{who}.ref: there is no picture named '{c['ref']}' (pictures are added on the page)")
-        if not c.get("look"): bad.append(f"cast.{who}.look: say what {who} wears and how the hair is, for this video")
+        if not c.get("look"): filled.append(f"cast.{who}.look: not written, so '{LOOK}' (the same in every shot)")
         noun = str(c.get("noun") or "woman")
-        cast[str(who)] = {"ref": ref, "who": str(c.get("who") or "").strip(" .") or f"a grown {noun}", "look": str(c.get("look") or "").strip(" ."),
+        cast[str(who)] = {"ref": ref, "who": str(c.get("who") or "").strip(" .") or f"a grown {noun}", "look": str(c.get("look") or LOOK).strip(" ."),
                           "noun": noun, "card": c.get("card", True) is not False}
+    if not style and not file:
+        style = STYLE.format(voice="male" if next(iter(cast.values()), {}).get("noun") == "man" else "female"); filled.append(f"song.style: not written, so '{style}'")
     places = {str(k): str(v).strip(" .") for k, v in (d.get("places") or {}).items()}
+    auto = not d.get("shots") and bool(lyrics)
+    if auto:                                                         # no shots: one for each section of the song
+        d["shots"] = [{"name": f"part_{i}"} for i in range(1, max(1, len(re.findall(r"^\s*\[[^\]]+\]\s*$", lyrics, re.M))) + 1)]      # no 'at:': each takes the next section
+        filled.append(f"shots: none written, so one for each section of the song ({len(d['shots'])})")
+    first_c, first_p = next(iter(cast), None), next(iter(places), None)
     both = set(cast) & set(places)
     if both: bad.append(f"cast and places share the name {sorted(both)[0]}")
     shots, seen = [], set()
@@ -171,8 +182,13 @@ def parse(text, name):
         seen.add(sname)
         frame = " ".join(str(s.get("frame") or "").split()); action = " ".join(str(s.get("action") or "").split()); reuse = s.get("still") and slug(s["still"])
         where = s.get("at")
-        if where in (None, ""): bad.append(f"{at}: 'at:' is missing (a section such as Chorus, the first words of a line, or a time)")
-        if not frame and not reuse: bad.append(f"{at}: 'frame:' is missing (one sentence: what the picture shows before anything moves)")
+        if where in (None, ""):
+            where = None; auto or filled.append(f"{at}: no 'at:', so it begins at the next section no shot took (or 5 s after the shot before)")
+        if not frame and not reuse:
+            frame = (f"A medium shot: {{{first_c}}} faces the camera, seen from the waist up" + (f", in {{{first_p}}}." if first_p else ".") if first_c
+                     else f"A wide view of {{{first_p}}}. No people." if first_p else action)
+            if frame: auto or filled.append(f"{at}: no 'frame:', so \"{frame}\"")
+            else: bad.append(f"{at}: 'frame:' is missing (one sentence: what the picture shows before anything moves)")
         for h in HOLE.findall(frame + " " + action):
             if h not in cast and h not in places: bad.append(f"{at}: {{{h}}} is not in cast or places")
         who = [h for h in dict.fromkeys(HOLE.findall(frame)) if h in cast]
@@ -187,13 +203,15 @@ def parse(text, name):
         if s.get("hold") not in (None, "") and (hold is None or not 3 <= hold <= 60): bad.append(f"{at}: hold: 3 to 60 seconds (how long one take may run before it starts again from a still)")
         shots.append({"name": sname, "at": where, "kind": kind, "frame": frame, "action": action, "who": who, "cutaway": cutaway,
                       "mute": s.get("mute"), "reverse": bool(s.get("reverse")), "refs": s.get("refs", True) is not False, "still": reuse,
-                      "singer": s.get("singer"), "camera": s.get("camera"), "hold": hold})
+                      "singer": s.get("singer"), "camera": s.get("camera"), "hold": hold, "_kind_given": bool(s.get("shot"))})
     names = {s["name"] for s in shots}; by = {s["name"]: s for s in shots}
     for s in shots:
         if s["still"] and (s["still"] not in names or by[s["still"]]["still"]):
             bad.append(f"shot '{s['name']}': still: '{s['still']}' is not the name of another shot with a picture of its own")
         elif s["still"]:                                              # a reprise shows what its picture shows
             src = by[s["still"]]; s["who"] = s["who"] or src["who"]; s["frame"] = s["frame"] or src["frame"]
+            if not s.pop("_kind_given"): s["kind"] = src["kind"]                 # and is framed as its picture is
+    for s in shots: s.pop("_kind_given", None)
     if not [s for s in shots if not s["cutaway"]]: bad.append("shots: the video needs at least one shot that is not a cutaway")
     thumb = dict(d.get("thumbnail") or {})
     if thumb.get("still") and slug(thumb["still"]) not in names: bad.append(f"thumbnail.still: '{thumb['still']}' is not the name of a shot")
@@ -204,11 +222,11 @@ def parse(text, name):
     try: takes = min(max(int(song.get("takes") or 4), 1), 8); drafts = min(max(int(d.get("drafts") or 2), 1), 4)
     except (TypeError, ValueError): bad.append("song.takes and drafts are whole numbers"); takes, drafts = 4, 2
     if bad: raise Wrong("The file needs fixing:\n  " + "\n  ".join(bad))
-    return {"title": str(d["title"]), "slug": name, "dir": lib.video_dir(name), "work": lib.work_dir(name),
+    return {"title": title, "slug": name, "filled": filled, "dir": lib.video_dir(name), "work": lib.work_dir(name),
             "film": str(d.get("film") or "Cinematic, shallow depth of field, photorealistic").strip(" ."),
             "song": {"style": style, "lyrics": lyrics, "file": file, "takes": takes, "delivery": str(song.get("delivery") or "sings"), "langs": langs},
             "cast": cast, "places": places, "shots": shots, "drafts": drafts,
-            "thumbnail": {"still": pic or None, "text": str(thumb.get("text") or "").strip() or str(d["title"])}}
+            "thumbnail": {"still": pic or None, "text": str(thumb.get("text") or "").strip() or title}}
 
 
 def path(name): return lib.video_dir(name) / "video.yaml"

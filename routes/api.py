@@ -45,10 +45,11 @@ def setup_stop(**_):
 
 
 async def videos_post(body=None, **_):
-    """A new video: empty with a title, from text, or written by the model from an idea."""
+    """A new video: empty with a title, from text, written by the model from an idea, or the shipped test video (made at once)."""
     b = body or {}
 
     def make():
+        if b.get("test"): return {"name": jobs.test_video()}
         if b.get("idea"):
             given = " ".join(str(b.get("title") or "").split())
             try: text = director.write(b["idea"] + (f" The title is \"{given}\"." if given else ""))

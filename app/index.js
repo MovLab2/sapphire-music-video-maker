@@ -288,7 +288,9 @@ function drawBody() {
     const sc = scroller(), top = sc?.scrollTop; st.seen = {};
     if (st.tab === 'setup') { el.innerHTML = '<div class="mv-setup" style="display:flex;flex-direction:column;gap:14px"></div>'; drawSetup(); return; }
     if (st.tab === 'new') {
-        el.innerHTML = `<div class="mv-card"><div class="mv-cardhead"><b>Say what it is about</b><span class="mv-muted">the AI writes the song and the shots for you to edit; it takes a minute</span></div>
+        el.innerHTML = `<div class="mv-card"><div class="mv-cardhead"><b>First time here?</b><span class="mv-muted">a 30-second test video that goes through every part in turn, 15 to 30 minutes; delete it when you are done</span></div>
+            <div class="mv-row"><button class="btn mv-test"${st.writing ? ' disabled' : ''}>Make the test video</button></div></div>
+            <div class="mv-card"><div class="mv-cardhead"><b>Say what it is about</b><span class="mv-muted">the AI writes the song and the shots for you to edit; it takes a minute</span></div>
             <textarea class="mv-newidea" rows="4" placeholder="Pink pop, a rooftop at dusk, about waiting for someone who is always late. Use the picture named sapphire."></textarea>
             <div class="mv-row"><input type="text" class="mv-newtitle wide" placeholder="Title (optional)"><button class="btn mv-go mv-newwrite"${st.writing ? ' disabled' : ''}>Write it for me</button><span class="mv-muted mv-newsay">${st.writing ? 'Writing ...' : ''}</span></div></div>
             <div class="mv-card"><div class="mv-cardhead"><b>Or bring one</b><span class="mv-muted">a .yaml or .zip exported from here, or a file the AI or someone else wrote</span></div>
@@ -331,6 +333,7 @@ function drawHead() {
             <button class="mv-ico mv-delete" title="Delete this video and everything made for it">🗑</button></div>
         ${s.status === 'failed' ? `<div class="mv-bad">It failed: ${esc(s.error || '')}</div>` : ''}
         ${v.error ? `<div class="mv-warn">${esc(v.error)}</div>` : ''}
+        ${v.filled?.length && !v.error ? `<details class="mv-muted"><summary>Left out, so a default is used (${v.filled.length})</summary>${v.filled.map(f => `<div>${esc(f)}</div>`).join('')}</details>` : ''}
         ${v.form_loses && st.tab === 'build' ? `<div class="mv-warn">${esc(v.form_loses)} Saving from these tabs drops it: edit on the Code tab to keep it.</div>` : ''}
         ${st.behind ? `<div class="mv-warn">The file was changed by someone else while you were editing (the AI, or another page). <a href="#" class="mv-theirs">Load theirs</a> (your unsaved changes are lost).</div>` : ''}
         ${s.made && s.rev && s.rev !== v.rev && !run ? '<div class="mv-warn">The file changed since the video was made. Make video brings it up to date: only what changed is made again.</div>' : ''}
@@ -427,7 +430,7 @@ function drawSetup() {
     const all = c.ready && c.song_ready;
     const typed = { rules: $('.mv-rules')?.value, token: $('.mv-token')?.value };     // what was typed and not saved yet survives the redraw
     el.innerHTML = `
-    <div class="mv-card"><div class="mv-cardhead"><b>${all ? 'Ready' : 'Get set up'}</b><span class="mv-muted">${all ? 'Everything a video needs is here.' : 'Three steps. The first time it is about 70 GB of downloads; a model you have already is found and used, never fetched again.'}</span></div>
+    <div class="mv-card"><div class="mv-cardhead"><b>${all ? 'Ready' : 'Get set up'}</b><span class="mv-muted">${all ? 'Everything a video needs is here. Try the test video (step 4) first.' : 'Three steps. The first time it is about 70 GB of downloads; a model you have already is found and used, never fetched again.'}</span></div>
         ${c.card ? `<div class="${c.card.ok ? 'mv-muted' : 'mv-warn'}">${c.card.ok ? '🖥' : '⚠'} ${esc(c.card.words)}</div>` : ''}
         <div class="mv-check">${tick(comfyOk)}<div class="wide"><b>1. ComfyUI</b> <span class="mv-muted">draws the pictures and films the video</span>
             <div class="mv-muted">${esc(c.plugin.ok ? c.comfy.words : c.plugin.words)}</div>
@@ -445,6 +448,9 @@ function drawSetup() {
             : '<div class="mv-muted">Everything is here.</div>'}
             ${c.env?.state === 'building' ? '<div class="mv-muted">The environment is being built (some minutes; the notifications show how far it is).</div>' : ''}
             <div class="mv-dl"></div></div></div>
+        <div class="mv-check"><span>${all ? '▶' : '⬜'}</span><div class="wide"><b>4. Try it</b> <span class="mv-muted">a 30-second test video that goes through every part in turn</span>
+            <div class="mv-muted">The song (two takes), the stills, then five shots filmed and joined. About 15 to 30 minutes on a 16 GB card. Its page shows each part as it is made, so if one fails you see which. Delete it when you are done (🗑 at the top of its page).</div>
+            <div class="mv-row"><button class="btn mv-test"${all ? '' : ' disabled'}>Make the test video</button>${all ? '' : '<span class="mv-muted">once steps 1 to 3 are done</span>'}</div></div></div>
     </div>
     <div class="mv-card"><div class="mv-cardhead"><b>The parts</b><span class="mv-muted">what each one is, where it goes, and its licence</span></div>
         <div class="mv-check">${tick(c.video.ok)}<div class="wide"><b>Video model</b> <span class="mv-muted">LTX-2.5</span> ${pick('video_workflow', c.makers.video, flows('video'))}
@@ -638,6 +644,12 @@ async function onClick(e) {
     if (el.classList.contains('mv-new')) { if (st.dirty && !(await save())) return; st.tab = 'new'; st.name = null; st.v = null; st.m = null; drawList(); drawHead(); drawBody(); return; }
     if (el.classList.contains('mv-newempty')) return newVideo({ title: $('.mv-newtitle').value });
     if (el.classList.contains('mv-newwrite')) return newVideo({ idea: $('.mv-newidea').value, title: $('.mv-newtitle').value });
+    if (el.classList.contains('mv-test')) {
+        if (st.writing) return; st.writing = true; el.disabled = true;
+        try { const r = await call('/videos', jsonOpts('POST', { test: true }), 120000); await loadList(); showToast('Making the test video. Its page shows how far it is; this page can be closed.', 'success'); if (st.tab === 'setup' || st.tab === 'new') { await open(r.name); goView('video'); } }
+        catch (err) { say(err); el.disabled = false; } finally { st.writing = false; }
+        return;
+    }
     if (d.view) return goView(d.view);
     if (d.save) { const [url, fname] = d.save.split('|'); return saveUrl(url, fname); }
     if (d.seek !== undefined) { const p = $('.mv-player'); if (p) { p.currentTime = +d.seek + 0.01; p.play().catch(() => {}); p.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } return; }

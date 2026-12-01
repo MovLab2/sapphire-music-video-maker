@@ -55,6 +55,12 @@ shots:
     action: She sings, smiling, winding the ribbon around her fingers to the beat.
 ```
 
+Only the lyrics are required. What is left out gets a default, listed on the page and in the tool's reply: a title,
+a pop style, one singer in a black t-shirt and jeans, one shot for each section, a shot with no `at:` at the next
+section no shot took, a waist-up frame of the first cast member. A shot that lands with no room after the one before
+begins 5 s after it; an `at:` found nowhere is placed as if it had none; a shot past the song's end is left out. All of
+it is said in where the shots landed. Defaults make a video, not a good one: write what matters.
+
 ### song
 
 | field | meaning |

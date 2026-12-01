@@ -20,6 +20,7 @@ FPS, UNIT = 24, 8                                # frames a second; frames in on
 MAXTAKE = {"close": 9.0, "medium": 20.0, "full": 24.0, "wide": 24.0, "scene": 36.0}   # seconds one take from a still may run
 STRETCH = 36                                     # units the model makes in one go (12 s)
 LEAD = 2.0
+ROOM = 15                                        # units (5 s): where a shot with no room of its own begins, after the shot before
 CAPS = {"lips": True, "carry": True, "clip": 12.0}      # the built-in video maker: given the song, carries a take on, 12 s in one go
 CAMERA = "The camera is locked off and does not move or zoom; the framing stays the same from the first frame to the last. One continuous take with no cuts."
 PRON = {"woman": ("She", "she", "Her", "her"), "man": ("He", "he", "His", "his")}
@@ -103,6 +104,10 @@ def sections(names, ls, dur):
 def when(on, names, secs, words, after, used):
     """Where a shot's 'at:' falls: (seconds, 'time' | 'words' | 'quiet'). A section name without a number means the next
     one of that kind that no earlier shot took."""
+    if on is None:                                                   # no 'at:': the next section nobody took, if there is one after the shot before
+        n = next((n for n in names if n not in used and secs[n][0] >= after + 2 - 0.01), None)
+        if n is None: return None, "next"
+        used.add(n); return secs[n][0], "words" if secs[n][2] else "quiet"
     t = spec.seconds(on)
     if t is not None: return t, "time"
     key = " ".join(str(on).lower().split())
@@ -169,18 +174,24 @@ def build(sp, heard, dur, caps=None):
     """The whole plan: {'end', 'heard', 'lines', 'takes': [...], 'over': [...]}, every time in seconds."""
     caps = {**CAPS, **(caps or {})}
     names, ls = lines(sp["song"]["lyrics"]); words, share = align(ls, heard, dur); secs = sections(names, ls, dur); end = down(dur)
-    base, over, used, after = [], [], set(), 0.0
+    base, over, used, after, moved = [], [], set(), -2.0, []
     for s in sp["shots"]:
-        t, how = when(s["at"], names, secs, words, after, set() if s["cutaway"] else used)
+        pool = set() if s["cutaway"] else used
+        try: t, how = when(s["at"], names, secs, words, after, pool)
+        except Wrong:                                                # an 'at:' found nowhere: placed as if it had none, and said
+            t, how = when(None, names, secs, words, after, pool); moved.append({"shot": s["name"], "lost": str(s["at"])})
+        if t is None: t = base[-1][1] / 3 + ROOM / 3 if base else 0.0      # no section left: 5 s after the shot before
         if s["cutaway"]: over.append((s, near(t))); continue
-        after = t
+        after = max(after, t)
         c, lead = (0, 0.0) if not base else cut(t, words) if how == "words" else (near(t + (0.3 if how == "quiet" else 0.0)), 0.0)
         if not caps["lips"]: lead = 0.0
-        if base and c - base[-1][1] < 6:
-            raise Wrong(f"shot '{s['name']}' would begin at {c / 3:.1f} s, {'before' if c < base[-1][1] else 'only ' + format((c - base[-1][1]) / 3, '.1f') + ' s after'} "
-                        f"'{base[-1][0]['name']}' ({base[-1][1] / 3:.1f} s). Shots go in the song's order and each needs 2 seconds: move it or drop one")
-        base.append((s, c, lead))
-    if end - base[-1][1] < 6: raise Wrong(f"shot '{base[-1][0]['name']}' begins at {base[-1][1] / 3:.1f} s, too near the song's end ({dur:.1f} s)")
+        if base and c - base[-1][1] < 6:                             # no room of its own: it begins 5 s after the shot before
+            moved.append({"shot": s["name"], "wanted": round(c / 3, 2), "at": round((base[-1][1] + ROOM) / 3, 2), "after": base[-1][0]["name"]})
+            c, lead = base[-1][1] + ROOM, 0.0
+        if end - c < 6:                                              # past the song's end: left out, and said
+            if base: moved.append({"shot": s["name"], "dropped": round(c / 3, 2)}); continue
+            raise Wrong(f"shot '{s['name']}' begins at {c / 3:.1f} s, too near the song's end ({dur:.1f} s)")
+        base.append((s, c, lead)); after = max(after, c / 3)             # a shot moved later moves where the next one is looked for
     takes = []
     for (s, a, lead), b in zip(base, [x[1] for x in base[1:]] + [end]):
         mute = s["mute"] if s["mute"] is not None else bool(s["who"]) and not [l for l in ls if a / 3 - 0.6 <= l["start"] < b / 3 - 0.5]
@@ -198,11 +209,18 @@ def build(sp, heard, dur, caps=None):
     laid = []
     for s, c in over:
         n = near(s["cutaway"] if caps["carry"] else min(s["cutaway"], caps["clip"]))
-        if c + n > end: raise Wrong(f"cutaway '{s['name']}' at {c / 3:.1f} s runs past the song's end")
+        if c + n > end: moved.append({"shot": s["name"], "dropped": round(c / 3, 2)}); continue      # runs past the song's end: left out, and said
         sings = bool(s["who"]) and s["mute"] is not True and bool([l for l in ls if c / 3 - 0.6 <= l["start"] < (c + n) / 3 - 0.5])
         laid.append({"name": s["name"], "start": round(c / 3, 6), "secs": round(n / 3, 6), "still": s["still"] or s["name"], "alt": 0,
                      "mute": bool(s["who"]) and not sings, "prompt": say(sp, s, ls, c / 3, (c + n) / 3, False, sings)})
-    return {"end": round(end / 3, 6), "heard": round(share, 3), "lines": ls, "takes": takes, "over": laid}
+    return {"end": round(end / 3, 6), "heard": round(share, 3), "lines": ls, "takes": takes, "over": laid, "moved": moved}
+
+
+def moved_words(m):
+    """One shot the plan had to place by itself, in words."""
+    if "lost" in m: return f"{m['shot']}: its at: '{m['lost']}' is no section, words of the lyrics or time, so it takes the next free section (or 5 s after the shot before)"
+    if "dropped" in m: return f"{m['shot']}: LEFT OUT, it would begin at {m['dropped']:.0f} s, past the song's end"
+    return f"{m['shot']}: MOVED, it would begin at {m['wanted']:.0f} s with no room after '{m['after']}', so it begins at {m['at']:.0f} s"
 
 
 def table(p):
@@ -214,5 +232,6 @@ def table(p):
             note = "carried on" if i else f"from still {t['still']}" + (f" (draft {t['alt'] + 1} in turn)" if t["alt"] else "") + (f", {t['lead']:.0f} s lead" if t["lead"] else "") + (", mute" if t["mute"] else "")
             out.append(f"{x:7.2f}  {s['secs']:5.2f} s  {s['name']:<18} {note}"); x += s["secs"]
     for o in p["over"]: out.append(f"{o['start']:7.2f}  {o['secs']:5.2f} s  {o['name']:<18} laid over, from still {o['still']}")
+    for m in p.get("moved") or []: out.append(moved_words(m))
     n = sum(len(t["stretches"]) for t in p["takes"])
     return "\n".join(out) + f"\n{p['end']:.2f} s of picture: {n} stretches in {len(p['takes'])} takes, {len(p['over'])} laid over; {100 * p['heard']:.0f}% of the written words heard"

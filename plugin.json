@@ -1,7 +1,7 @@
 {
   "name": "musicvideo",
   "short_display_name": "Music Video",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "min_core_version": "2.16.9",
   "description": "Music videos from one text file: a song, her look and a list of shots become a finished video with her lips on the words, made on your own computer through ComfyUI",
   "author": "sapphire",
