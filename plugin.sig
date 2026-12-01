@@ -1,0 +1,30 @@
+{
+  "plugin": "musicvideo",
+  "version": "0.2.1",
+  "files": {
+    "GUIDE.md": "sha256:237f535fffd6e011fe3e86b9b4aa90d3c64897dac995d491851f96ff566ee578",
+    "README.md": "sha256:10ff563c5d0e4d9cec15136c8842bcde5cc7d8ecd12ed1c3bf71787114da19c6",
+    "app/index.js": "sha256:65f6c21149a32d164a1dbd2091f7f2862715bd420e5ec193f8445a3671c24d12",
+    "daemon.py": "sha256:258a93c0cdf3ffca6b148479772a3e36bc63bb3fca5215439596482e2f933789",
+    "describe.py": "sha256:51931e09b84a8cdac442fe3b953c9decf724c74074f61f59a8db1b5664872a5c",
+    "director.py": "sha256:eabdd527d9599c09557ea3fa10e5ce8c269b8edf104d667ea1f4ede060a00365",
+    "engine/check.py": "sha256:ce6c22b84493c4314250ead04b516c6ee016b2fe354375b8e50494f7ddfe034d",
+    "engine/comfy.py": "sha256:a542c74f25bfe7cbc8fc42d4094e67b8a9ca040f88a676a24d2671c821734760",
+    "engine/faces.py": "sha256:5fe270d5f718007a30dd805aac7dbd0d61e0d79e299a51984e411ea5eb266fec",
+    "engine/hear.py": "sha256:99755d01427c27dd8a87ad11493ad1e0caea386f5bb8dd628b59ed48e3bbef75",
+    "engine/lib.py": "sha256:d22b9105f3fb7960bff150176ca57be46fb62dfbea89ee00940c7d12b57c177d",
+    "engine/plan.py": "sha256:1f2c551336213b0be032f85b406ec9a31c456a78710bf3b7aa388ffd342b2278",
+    "engine/shoot.py": "sha256:0ad253ef34b62519be5adcbbec729620c93824885f7bcb470594be999befd172",
+    "engine/song.py": "sha256:19d5f31a570a3bff6ddfbcfa6cf6a510caf8d2593ac2d61da83c6e63a0afe31c",
+    "engine/spec.py": "sha256:473069bbed5361f42ed7e556ed226166d8e3df33dba1f120c5a09db1e8ca9b57",
+    "engine/stills.py": "sha256:821675f31b1c50ff88836b0e5e8e85c73a1abee39a1946a213f56a0d9504266c",
+    "engine/thumb.py": "sha256:ac044806d9650d9634b7abdd38e6b6efcf00a638f62929fdbd1a2ae10672418c",
+    "engine/yue2_takes.py": "sha256:e9655fbee106c75f37505830f79c23338854af4b7c90517520e86685b79d1766",
+    "jobs.py": "sha256:405fe25bb2d86ee0ea8ffc7a0a54ff698cd3ae350dc51e8207c49bd2b33f569b",
+    "plugin.json": "sha256:66a7b0935a19d28aa391402757be8d40fd9cf124d69149c6e5fe39e4cf1fbc5c",
+    "routes/api.py": "sha256:3bafba1ccd6bdff0d42ad63405608da8ef71777d6c022192687825b9040c89ee",
+    "setup.py": "sha256:a2933003ac3feb0ddf6b67d2f7af06c6412602b27c152af41da367b7090faccd",
+    "tools/video_tools.py": "sha256:7568ba0226c833bb2dfa03bf654c36fd2507f8011f5959cadace9421f4bf18e0"
+  },
+  "signature": "tMoUaPwje1dy4hrDikxcSariRzLPqGp4dSI1Gy+L1yFdxvlHl9zhHpWe4nkxnBxMk1HkexIH5fc3dP57S9pCCw=="
+}

@@ -1,0 +1,75 @@
+{
+  "name": "musicvideo",
+  "short_display_name": "Music Video",
+  "version": "0.2.1",
+  "min_core_version": "2.16.9",
+  "description": "Music videos from one text file: a song, her look and a list of shots become a finished video with her lips on the words, made on your own computer through ComfyUI",
+  "author": "sapphire",
+  "icon": "🎬",
+  "priority": 50,
+  "default_enabled": false,
+  "platforms": ["linux", "win32"],
+  "requires_plugins": ["comfyui"],
+  "pip_dependencies": ["pyyaml"],
+  "settingsUI": "manifest",
+  "environment": {
+    "python": "3.11",
+    "conda": ["ffmpeg"],
+    "channels": ["conda-forge"],
+    "pip": [
+      "--extra-index-url=https://download.pytorch.org/whl/cu128",
+      "torch==2.10.0",
+      "yue2-infer @ https://huggingface.co/m-a-p/YuE2-3B/resolve/main/yue2_infer-0.1.5-py3-none-any.whl",
+      "opencv-python-headless>=4.8,<5"
+    ]
+  },
+  "capabilities": {
+    "tools": ["tools/video_tools.py"],
+    "daemon": {"entry": "daemon.py"},
+    "app": {
+      "label": "Music Video",
+      "icon": "🎬",
+      "description": "Write a video as a list of shots, have it made, then keep or redo each shot",
+      "places": ["apps", "stage"]
+    },
+    "routes": [
+      {"method": "GET", "path": "status", "handler": "routes/api.py:status", "live": true},
+      {"method": "GET", "path": "setup", "handler": "routes/api.py:setup_get", "live": true},
+      {"method": "GET", "path": "setup/progress", "handler": "routes/api.py:setup_progress", "live": true},
+      {"method": "POST", "path": "setup/download", "handler": "routes/api.py:setup_download"},
+      {"method": "POST", "path": "setup/stop", "handler": "routes/api.py:setup_stop"},
+      {"method": "POST", "path": "videos", "handler": "routes/api.py:videos_post"},
+      {"method": "POST", "path": "videos/import", "handler": "routes/api.py:videos_import"},
+      {"method": "GET", "path": "video/{name}/export", "handler": "routes/api.py:video_export"},
+      {"method": "GET", "path": "video/{name}", "handler": "routes/api.py:video_get", "live": true},
+      {"method": "PUT", "path": "video/{name}", "handler": "routes/api.py:video_put"},
+      {"method": "DELETE", "path": "video/{name}", "handler": "routes/api.py:video_delete"},
+      {"method": "POST", "path": "video/{name}/make", "handler": "routes/api.py:video_make"},
+      {"method": "POST", "path": "video/{name}/stop", "handler": "routes/api.py:video_stop"},
+      {"method": "POST", "path": "video/{name}/pick", "handler": "routes/api.py:video_pick"},
+      {"method": "POST", "path": "video/{name}/verdict", "handler": "routes/api.py:video_verdict"},
+      {"method": "POST", "path": "video/{name}/watched", "handler": "routes/api.py:video_watched"},
+      {"method": "POST", "path": "video/{name}/song", "handler": "routes/api.py:song_post"},
+      {"method": "DELETE", "path": "video/{name}/song", "handler": "routes/api.py:song_delete"},
+      {"method": "POST", "path": "pictures", "handler": "routes/api.py:picture_post"},
+      {"method": "GET", "path": "picture/{name}", "handler": "routes/api.py:picture_get", "media": true},
+      {"method": "DELETE", "path": "picture/{name}", "handler": "routes/api.py:picture_delete"},
+      {"method": "GET", "path": "file/{name}/{kind}/{fname}", "handler": "routes/api.py:file", "media": true}
+    ],
+    "settings": [
+      {"key": "house_rules", "type": "string", "widget": "textarea", "rows": 5, "label": "Your rules for every video", "default": "",
+       "help": "Read by whoever directs a video here (the AI) and by the judge, with the plugin's own guide. For example: no spinning in a short skirt; never show the street sign."},
+      {"key": "auto_judge", "type": "boolean", "label": "Let a vision model look at every take", "default": true,
+       "help": "After a video is made, the model picked as judge on the page's Setup tab looks at eight frames of each take and leaves a note on the shot. It only flags; nothing is made again by itself. No judge picked: nothing is asked. A judge that is not on this computer is sent those frames and your rules."},
+      {"key": "hf_token", "type": "string", "widget": "password", "label": "Hugging Face token", "default": "",
+       "help": "Needed once, to download the video model (LTX-2.5), whose page asks you to agree to its licence. Read access is enough. It is sent only to huggingface.co. It is kept with this plugin's settings, which are part of Sapphire's backups."},
+      {"key": "judge", "type": "string", "label": "Judge", "default": "", "hidden": true},
+      {"key": "stills_workflow", "type": "string", "label": "Stills workflow", "default": "", "tab": "Advanced",
+       "help": "Empty: the built-in picture model (Qwen-Image-2.1). Or the name of one of your image workflows in the ComfyUI plugin. One with fewer than two picture inputs keeps her face less well; one with none draws her from words alone."},
+      {"key": "video_workflow", "type": "string", "label": "Video workflow", "default": "", "tab": "Advanced",
+       "help": "Empty: the built-in video model (LTX-2.5), which is given the song so her lips follow the words. Or the name of one of your video workflows that starts from a picture: then nobody's lips follow the words, and every take is as long as that workflow's clip."},
+      {"key": "video_clip_seconds", "type": "number", "label": "Your video workflow's clip length (seconds)", "default": 0, "min": 0, "max": 30, "tab": "Advanced",
+       "help": "0: read from the workflow (its Duration or Frames setting), else 5."}
+    ]
+  }
+}
