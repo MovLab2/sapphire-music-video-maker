@@ -152,7 +152,7 @@ def make(sp, picks, again=(), log=print, token=""):
         if len(s["who"]) == 1 and seen:                              # her two cards are two pictures of ONE person: said, or the model may draw one of her per picture
             n = sp["cast"][s["who"][0]]["noun"]; prompt += f" There is exactly one {n} in the picture, no second copy of her and no one else beside her."
         if s["who"] and "lips" not in prompt.lower(): prompt += " Lips softly closed."
-        drew |= one(f, d, s["name"], f"{prompt} {film}.", SIZE["wide"], refs, sp["drafts"], again, log, token)
+        drew |= one(f, d, s["name"], f"{prompt} {film}.", SIZE["wide"], refs, sp["drafts"] or comfy.counts()[1], again, log, token)
     if drew or not (sp["work"] / "sheets" / "stills.jpg").exists(): sheet(sp, picks, log)
 
 

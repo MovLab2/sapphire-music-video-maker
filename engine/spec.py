@@ -219,8 +219,10 @@ def parse(text, name):
     langs = [x.strip().lower() for x in re.split(r"[,\s]+", str(song.get("language") or "en")) if x.strip()]
     if not langs or any(not re.fullmatch(r"[a-z]{2}", x) for x in langs) or len(langs) > 3:
         bad.append("song.language: the languages it is sung in, as two-letter codes: en, es, or en, es for both"); langs = ["en"]
-    try: takes = min(max(int(song.get("takes") or 4), 1), 8); drafts = min(max(int(d.get("drafts") or 2), 1), 4)
-    except (TypeError, ValueError): bad.append("song.takes and drafts are whole numbers"); takes, drafts = 4, 2
+    try:                                                               # not written: chosen by the card when it is made (comfy.counts)
+        takes = min(max(int(song["takes"]), 1), 8) if song.get("takes") else None
+        drafts = min(max(int(d["drafts"]), 1), 4) if d.get("drafts") else None
+    except (TypeError, ValueError): bad.append("song.takes and drafts are whole numbers"); takes = drafts = None
     if bad: raise Wrong("The file needs fixing:\n  " + "\n  ".join(bad))
     return {"title": title, "slug": name, "filled": filled, "dir": lib.video_dir(name), "work": lib.work_dir(name),
             "film": str(d.get("film") or "Cinematic, shallow depth of field, photorealistic").strip(" ."),

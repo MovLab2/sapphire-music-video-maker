@@ -69,7 +69,7 @@ it is said in where the shots landed. Defaults make a video, not a good one: wri
 | `lyrics` | The words. Section marks (`[Verse]`, `[Chorus]`, `[Bridge]` ...) go on lines of their own; a mark with no words under it is an instrumental section. Never write "(instrumental)" or other stage directions under a mark: every line is sung, so it may be sung. |
 | `language` | Optional: the languages it is sung in, as two-letter codes. `en` (default), or `en, es` for a song that moves between English and Spanish. The song is then heard in each, so the shots are timed to the words in both. The song model was made for English and Chinese: other languages are a try, and a person has to listen. |
 | `delivery` | Optional: `sings` (default), `raps`, `sings softly` ... the verb the video model is given. |
-| `takes` | Optional, how many takes of the song to make and choose from (4, at most 8). |
+| `takes` | Optional, how many takes of the song to make and choose from (at most 8). Not written: 4 on a card of 24 GB or more, 2 on a smaller (slower) one. |
 | `file` | Optional, `true`: use the song the person brought for this video on the page. Then none is made, and the lyrics only time the shots. |
 
 The song model decides the length itself: about 11 seconds a sung line at a slow tempo, 3 to 6 at a quick one. A
@@ -85,6 +85,8 @@ Cast is for people. An animal or a prop (a parrot on her shoulder, a sword) is w
 shots it is in; a crowd in the background is too. A card is drawn for every cast member a shot names, as a person.
 
 A place is a name for a sentence you would otherwise repeat. `film` is the look of the whole video, added to every still.
+`drafts` (top level, 1 to 4) is how many pictures are drawn of each shot's still to pick from. Not written: 2 on a card
+of 24 GB or more, 1 on a smaller (slower) one; a still that is not liked is drawn again with one click.
 
 In a shot, `{her}` and `{home}` stand for the cast member and the place.
 

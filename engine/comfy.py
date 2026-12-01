@@ -86,6 +86,14 @@ def find(folder, names, listed=None):
 def free(): client()[0].free()
 
 
+def counts():
+    """(song takes, drafts of each still) when the file does not say. A card under 24 GB is a slow one (a 5060 Ti makes
+    a song take in about ten minutes): there, 2 takes and 1 draft, since a draft that is not liked is drawn again with
+    one click. Otherwise 4 and 2, as before."""
+    got = card()
+    return (2, 1) if got and 0 < got[2] < 23 else (4, 2)
+
+
 def card(log=None):
     """(GB ComfyUI itself holds, GB free on the card, GB on the card), as ComfyUI sees them (everything on the card
     counts, not only ComfyUI), said in the log. None when ComfyUI does not answer."""

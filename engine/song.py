@@ -166,7 +166,7 @@ def make(sp, picks, log=print):
         files = [f]
     else:
         k = key(song)
-        files = [d / f"take_{k}_{1001 + i}.flac" for i in range(song["takes"])]; todo = [(1001 + i, str(f.resolve())) for i, f in enumerate(files) if not f.exists()]
+        files = [d / f"take_{k}_{1001 + i}.flac" for i in range(song["takes"] or comfy.counts()[0])]; todo = [(1001 + i, str(f.resolve())) for i, f in enumerate(files) if not f.exists()]
         if todo:
             if ready(): raise lib.Wrong("No song can be made yet: " + ready())
             log(f"song: {len(todo)} takes from YuE2-3B (about a minute each)"); comfy.let_go(log)      # the card is ComfyUI's until asked; it loads again by itself
