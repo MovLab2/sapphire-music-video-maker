@@ -126,6 +126,19 @@ def hear(files, langs=("en",)):
 seconds = lib.seconds
 
 
+def precision():
+    """'full' (YuE2 as it was made: its weights in bf16) or 'fp8' (the part that writes the song in FP8; RTX 40 and
+    newer). A person picks it on the Setup tab, by ear."""
+    return "fp8" if lib.settings().get("song_precision") == "fp8" else "full"
+
+
+def key(song):
+    """The name the takes of these words, this style and this precision go by: other ones make other takes.
+    Full precision keeps the names takes had before the choice existed."""
+    parts = [song["style"], song["lyrics"]] + (["fp8"] if precision() == "fp8" else [])
+    return f"{zlib.crc32(json.dumps(parts).encode()):08x}"
+
+
 def sing(job, files, log):
     """YuE2 as a separate program in the plugin's env, for one job. Its lines are passed on as it prints them."""
     env = {**os.environ, "HF_HUB_DISABLE_XET": "1", "HF_HUB_DISABLE_TELEMETRY": "1", "HF_HUB_OFFLINE": "1", "PYTHONUTF8": "1"}      # its weights are here, whole: it asks nobody
@@ -134,10 +147,14 @@ def sing(job, files, log):
     if lib.STOP.is_set(): p.terminate()                            # a Stop that came before there was a child to end
     err = []; t = threading.Thread(target=lambda: err.extend(p.stderr), daemon=True); t.start()
     for line in p.stdout:
-        if line.startswith("  take_"): log(line.rstrip())
+        if line.startswith(("  take_", "  note:")): log(line.strip())
     p.wait(); t.join(5); _child[0] = None; sweep()                 # anything it started goes with it, and the card is free
     comfy.halt()
-    if p.returncode or not all(f.exists() for f in files): raise RuntimeError("The song model did not make the song: " + " ".join("".join(err).split())[-600:])
+    if p.returncode or not all(f.exists() for f in files):
+        said = " ".join("".join(err).split())[-600:]
+        if "OutOfMemoryError" in said:
+            raise lib.Wrong("The song model ran out of room on the card. Close other programs that use it (a local LLM, a game), press Free the card on the Setup tab, and make it again. Its words: " + said[-300:])
+        raise RuntimeError("The song model did not make the song: " + said)
 
 
 def make(sp, picks, log=print):
@@ -148,14 +165,14 @@ def make(sp, picks, log=print):
         if not f.exists(): shutil.copy(src, f)
         files = [f]
     else:
-        key = f"{zlib.crc32(json.dumps([song['style'], song['lyrics']]).encode()):08x}"      # other words or another style: other takes
-        files = [d / f"take_{key}_{1001 + i}.flac" for i in range(song["takes"])]; todo = [(1001 + i, str(f.resolve())) for i, f in enumerate(files) if not f.exists()]
+        k = key(song)
+        files = [d / f"take_{k}_{1001 + i}.flac" for i in range(song["takes"])]; todo = [(1001 + i, str(f.resolve())) for i, f in enumerate(files) if not f.exists()]
         if todo:
             if ready(): raise lib.Wrong("No song can be made yet: " + ready())
-            log(f"song: {len(todo)} takes from YuE2-3B (about a minute each)"); comfy.free()      # the card is ComfyUI's until asked; it loads again by itself
-            job = d / "job.json"; job.write_text(json.dumps({"style": song["style"], "lyrics": song["lyrics"], "takes": todo}), encoding="utf-8")
+            log(f"song: {len(todo)} takes from YuE2-3B (about a minute each)"); comfy.let_go(log)      # the card is ComfyUI's until asked; it loads again by itself
+            job = d / "job.json"; job.write_text(json.dumps({"style": song["style"], "lyrics": song["lyrics"], "takes": todo, "precision": precision()}), encoding="utf-8")
             sing(job, files, log)
-    if any(heard_in(f) != song["langs"] for f in files): comfy.free()      # the recogniser wants a little of the card
+    if any(heard_in(f) != song["langs"] for f in files): comfy.let_go()      # the recogniser wants a little of the card
     hear(files, song["langs"])
     _, ls = plan.lines(song["lyrics"]); shares = {}
     for f in files:

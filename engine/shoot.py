@@ -40,10 +40,36 @@ def models(listed=None):
 ff = lib.ff
 
 
+NEED = ((23, {12: 23, 8: 23, 5: 13}), (15, {12: 33, 8: 30, 5: 23}), (11, {8: 35, 5: 27}), (0, {5: 27}))
+
+
+def span(vram, ram):
+    """Seconds of picture the built-in model films in one go on this card (GB) and computer (GB of memory). Measured
+    2026-12-01 on a 5090 held down to each size, ComfyUI's own memory in GB, `NEED`: a smaller card leaves more of the
+    model in the computer's memory, and a longer stretch needs more of both (12 GB ran out of card at 12 s). The longest
+    that fits in the card and in the memory less 8 GB (the system, a browser, Sapphire) is used: a computer that runs
+    short pages to disk and every take crawls. Speed per second of video is the same at every length."""
+    if not vram: return BUILT_IN["clip"]
+    need = next(n for least, n in NEED if vram >= least)
+    return float(next((x for x in (12, 8, 5) if x in need and need[x] <= (ram or 999) - 8), 5))
+
+
+def room():
+    """(GB on ComfyUI's card, GB of memory in ComfyUI's computer), or (0, 0) when it does not answer."""
+    try:
+        st = comfy.client()[0].stats(); dev = (st.get("devices") or [{}])[0]
+        return dev.get("vram_total", 0) / 2 ** 30, st["system"].get("ram_total", 0) / 2 ** 30
+    except Exception:
+        return 0, 0
+
+
 def maker():
     """Who films the takes, and what it can do: {'maker', 'lips', 'carry', 'clip' (seconds it makes in one go), 'note'}."""
     s = lib.settings(); name = str(s.get("video_workflow") or "").strip()
-    if not name: return dict(BUILT_IN)
+    if not name:
+        vram, ram = room(); clip = span(vram, ram)
+        note = "" if clip >= BUILT_IN["clip"] else f"On a {vram:.0f} GB card in a computer with {ram:.0f} GB of memory, takes are filmed {clip:.0f} seconds at a time (each carried on from the last), so the computer never runs out of memory."
+        return {**BUILT_IN, "clip": clip, "note": note}
     cfm = comfy.cf(); wname, path = cfm.pick(name); graph, meta = cfm.read(path)
     if cfm.kind(graph) != "video": raise lib.Wrong(f"The workflow '{wname}' picked for video does not make a video")
     if not cfm.image_slots(graph, meta): raise lib.Wrong(f"The video workflow '{wname}' takes no picture, so nothing would tie a clip to her. Pick one that starts from a picture")

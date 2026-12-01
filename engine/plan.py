@@ -143,10 +143,11 @@ def split(a, b, most, lead, words, sings, hidden=True):
     return out
 
 
-def stretches(n, lead):
-    """A take of n units as stretches the model makes in one go: 12 s at most, and the first shorter when it carries a lead."""
-    first, m = min(STRETCH, (304 - round(lead * FPS)) // UNIT), 1
-    while first + (m - 1) * STRETCH < n: m += 1
+def stretches(n, lead, most=STRETCH):
+    """A take of n units as stretches the model makes in one go: `most` units at most (12 s, less on a smaller card),
+    and the first shorter when it carries a lead."""
+    first, m = min(most, (304 - round(lead * FPS)) // UNIT), 1
+    while first + (m - 1) * most < n: m += 1
     head = min(first, math.ceil(n / m)); rest = n - head
     return [head] + [rest // (m - 1) + (1 if i < rest % (m - 1) else 0) for i in range(m - 1)]
 
@@ -200,7 +201,7 @@ def build(sp, heard, dur, caps=None):
         parts = split(a, b, most, lead if sings else 0.0, words, sings, caps["lips"])
         for k, ((x, ld), y) in enumerate(zip(parts, [p[0] for p in parts[1:]] + [b])):
             name, t, st = s["name"] if len(parts) == 1 else f"{s['name']}_{'abcdefghijklmnop'[k]}", x / 3, []
-            lens = stretches(y - x, ld) if caps["carry"] else [y - x]
+            lens = stretches(y - x, ld, min(STRETCH, int(caps["clip"] * 3 + 1e-6))) if caps["carry"] else [y - x]
             for i, n in enumerate(lens):
                 st.append({"name": name if len(lens) == 1 else f"{name}_{i + 1}", "secs": round(n / 3, 6),
                            "prompt": say(sp, s, ls, t - (ld if i == 0 else 0.0), t + n / 3, i > 0, sings)}); t += n / 3
@@ -208,7 +209,7 @@ def build(sp, heard, dur, caps=None):
                           "mute": bool(mute), "reverse": s["reverse"], "stretches": st})
     laid = []
     for s, c in over:
-        n = near(s["cutaway"] if caps["carry"] else min(s["cutaway"], caps["clip"]))
+        n = near(min(s["cutaway"], caps["clip"]))                     # a cutaway is filmed in one go
         if c + n > end: moved.append({"shot": s["name"], "dropped": round(c / 3, 2)}); continue      # runs past the song's end: left out, and said
         sings = bool(s["who"]) and s["mute"] is not True and bool([l for l in ls if c / 3 - 0.6 <= l["start"] < (c + n) / 3 - 0.5])
         laid.append({"name": s["name"], "start": round(c / 3, 6), "secs": round(n / 3, 6), "still": s["still"] or s["name"], "alt": 0,

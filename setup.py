@@ -64,6 +64,7 @@ def check():
     out["judge"] = str(s.get("judge") or ""); out["auto_judge"] = s.get("auto_judge") is not False
     out["makers"] = {"stills": str(s.get("stills_workflow") or ""), "video": str(s.get("video_workflow") or ""), "workflows": []}
     out["rules"] = str(s.get("house_rules") or "")
+    out["precision"] = song.precision()
     try:
         c, cs = comfy.client(); have = hasattr(c, "put") and hasattr(c, "has")
         out["plugin"] = {"ok": have, "words": "" if have else "The ComfyUI plugin is older than 2.4.0. Update Sapphire."}
@@ -75,7 +76,7 @@ def check():
         if not out["plugin"]["ok"]: raise RuntimeError("no client")
         st = c.stats(); dev = (st.get("devices") or [{}])[0]; local = _local(c.url); vram = dev.get("vram_total", 0) / 2 ** 30
         out["comfy"] = {"ok": True, "words": f"ComfyUI {st['system'].get('comfyui_version', '')} at {c.shown}, {vram:.0f} GB card", "local": local}
-        out["card"] = card(vram, re.sub(r"^cuda:\d+\s*|\s*:\s*\w+$", "", str(dev.get("name") or "")).strip())      # "cuda:0 NVIDIA GeForce RTX 5090 : cudaMallocAsync"
+        out["card"] = card(vram, ram=st["system"].get("ram_total", 0) / 2 ** 30, name=re.sub(r"^cuda:\d+\s*|\s*:\s*\w+$", "", str(dev.get("name") or "")).strip())      # "cuda:0 NVIDIA GeForce RTX 5090 : cudaMallocAsync"
         folders = c.folders() if local else {}
     except Exception as e:
         out["comfy"] = {"ok": False, "words": str(e) if type(e).__name__ == "ComfyError" else "ComfyUI could not be asked. Set its address in Settings > Plugins > ComfyUI.", "local": False}
@@ -137,15 +138,18 @@ def _wants(c, k):
     return not c[k]["ok"] and not c[k]["own"]
 
 
-def card(gb, name=""):
-    """What this card can make, in words: {'gb', 'ok', 'words'}. Measured 2026-11-30 on a 32 GB card held down to 15 GB
-    free: a 4-minute song peaked at 9.3 GB; the video model's takes ran 9% slower, with ComfyUI keeping about 30 GB of
-    the model in the computer's memory."""
+def card(gb, name="", ram=0):
+    """What this card and computer can make, in words: {'gb', 'ok', 'words'}. Measured 2026-12-01 on a 32 GB card held
+    down to each size: the song model peaks near 10 GB; the video model runs at the same speed per second of video on
+    12, 16, 24 and 32 GB, keeping what the card cannot hold in the computer's memory (shoot.span picks how many
+    seconds are filmed at a time so that memory is never short)."""
     if not gb: return None
-    who = name or "This card"
-    if gb >= 23: return {"gb": round(gb), "ok": True, "words": f"{who}, {gb:.0f} GB: enough for all of it."}
-    if gb >= 15: return {"gb": round(gb), "ok": True, "words": f"{who}, {gb:.0f} GB: enough. The video model is bigger than the card, so ComfyUI keeps part of it in the computer's memory: the computer needs 32 GB of memory (64 GB is comfortable), and takes run about a tenth slower. Close other programs that use the card (a local chat model) while a video is made."}
-    return {"gb": round(gb), "ok": False, "words": f"{who}, {gb:.0f} GB: the song model fits (it needs about 10 GB), but the picture and video models were only tried on 16 GB and more."}
+    who, clip = name or "This card", shoot.span(gb, ram)
+    mem = f" in a computer with {ram:.0f} GB of memory" if ram else ""
+    words = f"{who}, {gb:.0f} GB{mem}: takes are filmed {clip:.0f} seconds at a time."
+    if gb < 23: words += " The video model is bigger than the card, so ComfyUI keeps part of it in the computer's memory; that costs almost no speed. Close other programs that use the card (a local chat model) while a video is made."
+    if ram and ram < 32: words += " Under 32 GB of memory the computer may still page to disk, and every take crawls."
+    return {"gb": round(gb), "ok": gb >= 11, "words": words + ("" if gb >= 11 else " Under 12 GB the video model was never tried.")}
 
 
 def missing_words(upto="video", name=None):

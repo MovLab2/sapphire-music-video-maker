@@ -2,6 +2,7 @@
 what went wrong). The built-in graphs are made in code, so no workflow file is needed for them.
 
 One job is in ComfyUI at a time. stop() takes it out and makes the next call here raise Stopped."""
+import time
 from . import lib
 from .lib import Stopped
 
@@ -83,3 +84,29 @@ def find(folder, names, listed=None):
 
 
 def free(): client()[0].free()
+
+
+def card(log=None):
+    """(GB ComfyUI itself holds, GB free on the card, GB on the card), as ComfyUI sees them (everything on the card
+    counts, not only ComfyUI), said in the log. None when ComfyUI does not answer."""
+    try: dev = (client()[0].stats().get("devices") or [{}])[0]
+    except Exception: return None
+    held, free, total = (dev.get(k, 0) / 2 ** 30 for k in ("torch_vram_total", "vram_free", "vram_total"))
+    if log: log(f"card: {free:.1f} of {total:.0f} GB free" + (f", ComfyUI holds {held:.1f} GB" if held >= 0.5 else ""))
+    return held, free, total
+
+
+def let_go(log=None, wait=30):
+    """Ask ComfyUI to let go of the card, and wait until it has: /free only raises a flag that its worker reads
+    between jobs, so the card is not free yet when it answers. Gives up waiting after `wait` s and says so."""
+    try: client()[0].free()
+    except Exception: return None
+    end = time.time() + wait
+    while True:
+        halt(); got = card()
+        if got is None or got[0] < 1: break
+        if time.time() > end:
+            if log: log(f"card: ComfyUI still holds {got[0]:.1f} GB after {wait} s (busy with a job of its own?)")
+            break
+        time.sleep(1)
+    return card(log)

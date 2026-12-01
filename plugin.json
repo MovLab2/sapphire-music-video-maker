@@ -1,7 +1,7 @@
 {
   "name": "musicvideo",
   "short_display_name": "Music Video",
-  "version": "0.2.4",
+  "version": "0.2.6",
   "min_core_version": "2.16.9",
   "description": "Music videos from one text file: a song, her look and a list of shots become a finished video with her lips on the words, made on your own computer through ComfyUI",
   "author": "sapphire",
@@ -65,6 +65,7 @@
       {"key": "hf_token", "type": "string", "widget": "password", "label": "Hugging Face token", "default": "",
        "help": "Needed once, to download the video model (LTX-2.5), whose page asks you to agree to its licence. Read access is enough. It is sent only to huggingface.co. It is kept with this plugin's settings, which are part of Sapphire's backups."},
       {"key": "judge", "type": "string", "label": "Judge", "default": "", "hidden": true},
+      {"key": "song_precision", "type": "string", "label": "Song model precision", "default": "full", "hidden": true},
       {"key": "stills_workflow", "type": "string", "label": "Stills workflow", "default": "", "tab": "Advanced",
        "help": "Empty: the built-in picture model (Qwen-Image-2.1). Or the name of one of your image workflows in the ComfyUI plugin. One with fewer than two picture inputs keeps her face less well; one with none draws her from words alone."},
       {"key": "video_workflow", "type": "string", "label": "Video workflow", "default": "", "tab": "Advanced",

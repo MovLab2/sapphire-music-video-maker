@@ -492,6 +492,7 @@ def _run(job):
         lib.write_json(sp["work"] / "plan.json", p); lib.write(sp["work"] / "plan.txt", plan.table(p) + "\n")
         notes = [n for n in (m["note"],) if n]
         if job["upto"] == "song": return _end(job, name, rid, f"the song is made ({s['secs']:.0f} s)", made_rev=None, where=_where(sp, p))
+        song.sweep(); comfy.card(log)                                 # the song model is gone: the card is ComfyUI's now
         stage("the stills"); sm = stills.maker(); notes += [n for n in (sm["note"],) if n]
         stills.make(sp, pk, job.get("stills") or (), log, token)
         put(name, makers=notes)
@@ -544,8 +545,7 @@ def where_now(name):
     '' when there is no such song yet (other words or another style make a new one)."""
     try:
         sp = spec.load(name); sj = lib.read_json(sp["work"] / "song.json"); f = sp["work"] / str(sj.get("file") or "_")
-        key = f"{zlib.crc32(json.dumps([sp['song']['style'], sp['song']['lyrics']]).encode()):08x}"
-        if not f.exists() or not (sj.get("given") or key in f.name): return ""
+        if not f.exists() or not (sj.get("given") or song.key(sp["song"]) in f.name): return ""
         p = plan.build(sp, lib.read_json(f.with_suffix(".words.json"), []), sj["secs"], shoot.maker())
         return _where(sp, p)
     except Exception as e:

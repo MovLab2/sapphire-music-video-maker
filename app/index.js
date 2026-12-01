@@ -437,11 +437,11 @@ function drawSetup() {
             ${comfyOk ? '' : `<div>Don't have it yet? Install <a href="${COMFY_GET}" target="_blank" rel="noopener">ComfyUI Desktop</a> and start it. This page sees it by itself, in a few seconds. If it runs at another address, set it in Settings &gt; Plugins &gt; ComfyUI.</div>`}
             ${c.comfy.ok && !c.nodes.ok && c.nodes.words ? `<div class="mv-warn">${esc(c.nodes.words)}</div>` : ''}</div></div>
         <div class="mv-check">${tick(c.video.ok || c.video.own || c.token)}<div class="wide"><b>2. A Hugging Face token</b> <span class="mv-muted">only the video model asks for one</span>
-            ${c.video.ok || c.video.own ? '<div class="mv-muted">Not needed: the video model is here.</div>' : c.token ? '<div class="mv-muted">A token is saved.</div>' : `
+            ${c.video.ok || c.video.own ? `<div class="mv-muted">Not needed: the video model is here.${c.token ? ' A token is saved.' : ' You may still save one, for the other LTX files.'}</div>` : c.token ? '<div class="mv-muted">A token is saved.</div>' : `
             <ol style="margin:4px 0 6px 18px;padding:0;line-height:1.6"><li>Make a free account at <a href="https://huggingface.co/join" target="_blank" rel="noopener">huggingface.co</a>.</li>
                 <li>Open <a href="${esc(c.pages.video)}" target="_blank" rel="noopener">the video model's page</a> and press <b>Agree</b> to its licence.</li>
                 <li>Make a token at <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">Settings &gt; Access Tokens</a> (type: Read) and paste it here.</li></ol>`}
-            ${c.video.ok || c.video.own ? '' : `<div class="mv-row"><input type="password" class="mv-token" placeholder="${c.token ? 'a token is saved (paste to replace it)' : 'hf_...'}" style="width:260px"> <button class="btn mv-tokensave">Save token</button></div>`}</div></div>
+            ${`<div class="mv-row"><input type="password" class="mv-token" placeholder="${c.token ? 'a token is saved (paste to replace it)' : 'hf_...'}" style="width:260px"> <button class="btn mv-tokensave">Save token</button></div>`}</div></div>
         <div class="mv-check">${tick(!c.todo.length && !envTodo)}<div class="wide"><b>3. Get everything</b> <span class="mv-muted">one button: it builds what the song model runs in and fetches every model, one after another</span>
             ${c.todo.length || envTodo ? `<div class="mv-muted">${[envTodo ? `the plugin's own environment (about ${c.env.gb} GB)` : ''].concat(c.todo.map(t => `${t.title} (${t.gb} GB)`)).filter(Boolean).join(' · ')}</div>
             <div class="mv-row"><button class="btn mv-go" data-dl="all"${running ? ' disabled' : ''}>Get everything (${c.todo_gb} GB)</button>${needToken && c.todo.some(t => t.what === 'video') ? '<span class="mv-muted">without a token it fetches the rest and leaves the video model for later</span>' : ''}</div>`
@@ -463,6 +463,7 @@ function drawSetup() {
             <div class="mv-muted">${esc(c.licence.stills)}</div></div></div>
         <div class="mv-check">${tick(c.song.ok)}<div class="wide"><b>Song model</b> <span class="mv-muted">YuE2-3B, in an environment of its own</span>
             <div class="mv-muted">${esc(c.song.words)} Not needed for a video made to a song you bring.</div>
+            <div class="mv-row">${pickf('Precision', pick('song_precision', c.precision, [['full', 'Full (bf16), as YuE2 was made'], ['fp8', 'FP8 (RTX 40 or newer)']]))}<span class="mv-muted">pick by ear: each makes its own takes, so switching back finds the old ones again</span></div>
             <div class="mv-row">${envTodo ? `<button class="btn mv-env">${c.env.state === 'stale' ? 'Rebuild' : 'Build'} the environment (several GB, some minutes)</button>` : ''}
                 ${!c.song.weights ? `<button class="btn" data-dl="song"${running ? ' disabled' : ''}>Download the song model (${c.song.gb} GB)</button>` : ''}</div>
             <div class="mv-muted">${esc(c.licence.song)}</div></div></div>
